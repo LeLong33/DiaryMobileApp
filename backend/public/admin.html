@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>📖 Nhật Ký — Admin Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #faf7f2; color: #1a1208; }
+  :root { --gold: #c9963a; --ink: #1a1208; --cream: #faf7f2; --border: #d4c4a8; --dust: #9e8870; --sage: #5a7a5a; --rust: #b85c38; }
+
+  /* Login */
+  #login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .login-card { background: white; border-radius: 16px; padding: 40px; width: 380px; box-shadow: 0 20px 60px rgba(26,18,8,0.12); }
+  .login-logo { text-align: center; font-size: 3rem; margin-bottom: 8px; }
+  .login-title { text-align: center; font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; }
+  .login-sub { text-align: center; color: var(--dust); font-size: 0.875rem; margin-bottom: 28px; }
+
+  /* Layout */
+  #app { display: none; min-height: 100vh; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 220px; background: var(--ink); padding: 24px 0; z-index: 10; }
+  .sidebar-brand { color: var(--gold); font-size: 1.2rem; font-weight: 700; padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sidebar-nav { margin-top: 16px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: rgba(255,255,255,0.7); cursor: pointer; transition: all 0.2s; font-size: 0.9rem; border-left: 3px solid transparent; }
+  .nav-item:hover, .nav-item.active { background: rgba(201,150,58,0.15); color: var(--gold); border-left-color: var(--gold); }
+  .main { margin-left: 220px; padding: 28px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: white; border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+  .stat-val { font-size: 2rem; font-weight: 700; }
+  .stat-label { color: var(--dust); font-size: 0.8rem; margin-top: 4px; }
+
+  /* Table */
+  .card { background: white; border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { text-align: left; padding: 10px 12px; background: var(--cream); border-bottom: 1px solid var(--border); color: var(--dust); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0e8d8; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #faf7f2; }
+
+  /* Form elements */
+  .form-input { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 0.875rem; color: var(--ink); background: var(--cream); }
+  .form-input:focus { outline: none; border-color: var(--gold); }
+  .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: all 0.2s; }
+  .btn-primary { background: var(--ink); color: white; }
+  .btn-primary:hover { background: #3d2e1a; }
+  .btn-danger { background: #fee2e2; color: var(--rust); border: 1px solid #fca5a5; }
+  .btn-danger:hover { background: #fca5a5; }
+  .btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-gray { background: #f0e8d8; color: #7a5c3a; }
+  .badge-gold { background: #fef3c7; color: #92400e; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+
+  /* Mood chart */
+  .mood-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .mood-bar-bg { flex: 1; height: 10px; background: #f0e8d8; border-radius: 5px; overflow: hidden; }
+  .mood-bar-fill { height: 10px; border-radius: 5px; transition: width 0.5s; }
+
+  /* Pagination */
+  .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+  .page-btn { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: white; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+  .page-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .page-btn:hover:not(.active) { background: var(--cream); }
+
+  /* Alert */
+  .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 0.875rem; }
+  .alert-error { background: #fee2e2; color: var(--rust); }
+
+  /* Loading */
+  .loading { text-align: center; padding: 32px; color: var(--dust); }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 1.5rem; font-weight: 700; }
+  .page-header p { color: var(--dust); font-size: 0.875rem; margin-top: 4px; }
+  .logout-btn { position: absolute; bottom: 20px; left: 20px; right: 20px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">🔐</div>
+    <div class="login-title">Admin Panel</div>
+    <div class="login-sub">Đăng nhập bằng tài khoản admin</div>
+    <div id="login-error" class="alert alert-error" style="display:none"></div>
+    <div style="margin-bottom:14px">
+      <label style="font-size:0.8rem;font-weight:600;color:#3d2e1a;display:block;margin-bottom:6px">Email</label>
+      <input class="form-input" id="login-email" type="email" placeholder="admin@example.com" />
+    </div>
+    <div style="margin-bottom:20px">
+      <label style="font-size:0.8rem;font-weight:600;color:#3d2e1a;display:block;margin-bottom:6px">Mật khẩu</label>
+      <input class="form-input" id="login-password" type="password" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">
+      Đăng nhập
+    </button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-brand">📖 Nhật Ký Admin</div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showPage('dashboard')">📊 Dashboard</div>
+      <div class="nav-item" onclick="showPage('users')">👥 Người dùng</div>
+      <div class="nav-item" onclick="showPage('diaries')">📝 Bài viết</div>
+    </nav>
+    <div class="logout-btn">
+      <button class="btn" style="width:100%;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);justify-content:center" onclick="doLogout()">🚪 Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>📊 Dashboard</h1>
+        <p>Tổng quan hệ thống Nhật Ký</p>
+      </div>
+      <div id="stats-loading" class="loading"><span class="spinner"></span>Đang tải...</div>
+      <div id="stats-content" style="display:none">
+        <div class="stat-grid" id="stat-cards"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="card">
+            <div class="card-title">📅 Bài viết theo tháng</div>
+            <div id="monthly-chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">😊 Phân bố cảm xúc</div>
+            <div id="mood-chart"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div id="page-users" class="page">
+      <div class="page-header">
+        <h1>👥 Quản lý người dùng</h1>
+        <p>Xem và quản lý tất cả tài khoản</p>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input class="form-input" id="user-search" placeholder="🔍 Tìm theo tên, email..." style="max-width:300px" onkeydown="if(event.key==='Enter')loadUsers(1)" />
+          <button class="btn btn-primary" onclick="loadUsers(1)">Tìm</button>
+        </div>
+        <div id="users-loading" class="loading"><span class="spinner"></span>Đang tải...</div>
+        <div id="users-table" style="display:none">
+          <table>
+            <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Bài viết</th><th>Ngày tạo</th><th>Hành động</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+          <div class="pagination" id="users-pagination"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIARIES -->
+    <div id="page-diaries" class="page">
+      <div class="page-header">
+        <h1>📝 Quản lý bài viết</h1>
+        <p>Xem và xóa bài viết của người dùng</p>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input class="form-input" id="diary-search" placeholder="🔍 Tìm bài viết..." style="max-width:300px" onkeydown="if(event.key==='Enter')loadDiaries(1)" />
+          <button class="btn btn-primary" onclick="loadDiaries(1)">Tìm</button>
+        </div>
+        <div id="diaries-loading" class="loading"><span class="spinner"></span>Đang tải...</div>
+        <div id="diaries-table" style="display:none">
+          <table>
+            <thead><tr><th>Tiêu đề</th><th>Tác giả</th><th>Trạng thái</th><th>Cảm xúc</th><th>Ngày tạo</th><th>Hành động</th></tr></thead>
+            <tbody id="diaries-tbody"></tbody>
+          </table>
+          <div class="pagination" id="diaries-pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+const MOOD_EMOJI = { happy:'😊', sad:'😢', angry:'😡', excited:'🤩', anxious:'😰', calm:'😌', neutral:'😐' };
+const MOOD_COLOR = { happy:'#f59e0b', sad:'#3b82f6', angry:'#ef4444', excited:'#ec4899', anxious:'#8b5cf6', calm:'#10b981', neutral:'#9e8870' };
+let token = localStorage.getItem('admin_token');
+let currentUserPage = 1, currentDiaryPage = 1;
+
+// ─── AUTH ───
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pw = document.getElementById('login-password').value;
+  document.getElementById('login-error').style.display = 'none';
+  try {
+    const res = await fetch(`${API}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password: pw}) });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    if (data.user.role !== 'admin') throw new Error('Tài khoản này không có quyền admin');
+    token = data.token;
+    localStorage.setItem('admin_token', token);
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadStats();
+  } catch (e) {
+    const el = document.getElementById('login-error');
+    el.textContent = e.message;
+    el.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('admin_token');
+  token = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+}
+
+// ─── NAVIGATION ───
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'users') loadUsers(1);
+  if (name === 'diaries') loadDiaries(1);
+}
+
+async function apiFetch(path) {
+  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  return res.json();
+}
+async function apiDelete(path) {
+  const res = await fetch(`${API}${path}`, { method:'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  return res.json();
+}
+async function apiPatch(path, body) {
+  const res = await fetch(`${API}${path}`, { method:'PATCH', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  return res.json();
+}
+
+// ─── STATS ───
+async function loadStats() {
+  document.getElementById('stats-loading').style.display = 'block';
+  document.getElementById('stats-content').style.display = 'none';
+  const data = await apiFetch('/admin/stats');
+  if (!data.success) return;
+  const s = data.data;
+
+  document.getElementById('stat-cards').innerHTML = [
+    { val: s.totalUsers,    label: '👥 Người dùng',   color: '#1a1208' },
+    { val: s.totalDiaries,  label: '📝 Bài viết',     color: '#c9963a' },
+    { val: s.publicDiaries, label: '🌐 Công khai',    color: '#065f46' },
+    { val: s.totalComments, label: '💬 Bình luận',    color: '#1e40af' },
+  ].map(c => `<div class="stat-card"><div class="stat-val" style="color:${c.color}">${c.val}</div><div class="stat-label">${c.label}</div></div>`).join('');
+
+  // Monthly chart
+  const maxM = Math.max(...s.monthlyDiaries.map(m => m.count), 1);
+  document.getElementById('monthly-chart').innerHTML = s.monthlyDiaries.map(m => {
+    const pct = Math.round((m.count / maxM) * 100);
+    return `<div class="mood-bar-row"><span style="width:48px;font-size:0.75rem;color:var(--dust)">${m._id.month}/${m._id.year}</span><div class="mood-bar-bg"><div class="mood-bar-fill" style="width:${pct}%;background:#c9963a"></div></div><span style="font-size:0.75rem;font-weight:700;color:var(--ink);width:24px;text-align:right">${m.count}</span></div>`;
+  }).join('') || '<p style="color:var(--dust);text-align:center;padding:16px">Chưa có dữ liệu</p>';
+
+  // Mood chart
+  const totalD = s.moodStats.reduce((sum, m) => sum + m.count, 0);
+  const maxMood = Math.max(...s.moodStats.map(m => m.count), 1);
+  document.getElementById('mood-chart').innerHTML = s.moodStats.map(m => {
+    const pct = Math.round((m.count / totalD) * 100);
+    const w = Math.round((m.count / maxMood) * 100);
+    const color = MOOD_COLOR[m._id] || '#9e8870';
+    return `<div class="mood-bar-row"><span style="font-size:1.1rem;width:24px">${MOOD_EMOJI[m._id]||'😐'}</span><div class="mood-bar-bg"><div class="mood-bar-fill" style="width:${w}%;background:${color}"></div></div><span style="font-size:0.75rem;color:var(--dust);width:36px;text-align:right">${m.count} (${pct}%)</span></div>`;
+  }).join('') || '<p style="color:var(--dust);text-align:center;padding:16px">Chưa có dữ liệu</p>';
+
+  document.getElementById('stats-loading').style.display = 'none';
+  document.getElementById('stats-content').style.display = 'block';
+}
+
+// ─── USERS ───
+async function loadUsers(page) {
+  currentUserPage = page;
+  document.getElementById('users-loading').style.display = 'block';
+  document.getElementById('users-table').style.display = 'none';
+  const search = document.getElementById('user-search').value;
+  const data = await apiFetch(`/admin/users?page=${page}&limit=10${search ? '&search='+search : ''}`);
+  if (!data.success) return;
+
+  document.getElementById('users-tbody').innerHTML = data.data.map(u => `
+    <tr>
+      <td><strong>${u.username}</strong></td>
+      <td style="color:var(--dust)">${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-gold':'badge-gray'}">${u.role}</span></td>
+      <td><span class="badge badge-blue">${u.diaryCount} bài</span></td>
+      <td style="color:var(--dust);font-size:0.75rem">${new Date(u.createdAt).toLocaleDateString('vi')}</td>
+      <td style="display:flex;gap:6px">
+        ${u.role !== 'admin' ? `<button class="btn btn-sm btn-primary" onclick="setAdmin('${u._id}')">Set Admin</button>` : ''}
+        <button class="btn btn-sm btn-danger" onclick="deleteUser('${u._id}','${u.username}')">🗑️ Xóa</button>
+      </td>
+    </tr>`).join('');
+
+  renderPagination('users-pagination', data.pagination, loadUsers);
+  document.getElementById('users-loading').style.display = 'none';
+  document.getElementById('users-table').style.display = 'block';
+}
+
+async function deleteUser(id, name) {
+  if (!confirm(`Xóa user "${name}" và toàn bộ nhật ký của họ?`)) return;
+  await apiDelete(`/admin/users/${id}`);
+  loadUsers(currentUserPage);
+}
+
+async function setAdmin(id) {
+  if (!confirm('Cấp quyền admin cho user này?')) return;
+  await apiPatch(`/admin/users/${id}/role`, { role: 'admin' });
+  loadUsers(currentUserPage);
+}
+
+// ─── DIARIES ───
+async function loadDiaries(page) {
+  currentDiaryPage = page;
+  document.getElementById('diaries-loading').style.display = 'block';
+  document.getElementById('diaries-table').style.display = 'none';
+  const search = document.getElementById('diary-search').value;
+  const data = await apiFetch(`/admin/diaries?page=${page}&limit=10${search ? '&search='+search : ''}`);
+  if (!data.success) return;
+
+  document.getElementById('diaries-tbody').innerHTML = data.data.map(d => `
+    <tr>
+      <td><strong style="max-width:200px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.title}</strong></td>
+      <td style="color:var(--dust)">${d.author?.username || '—'}</td>
+      <td><span class="badge ${d.isPublic?'badge-green':'badge-gray'}">${d.isPublic?'🌐 Công khai':'🔒 Riêng tư'}</span></td>
+      <td>${MOOD_EMOJI[d.mood]||'😐'}</td>
+      <td style="color:var(--dust);font-size:0.75rem">${new Date(d.createdAt).toLocaleDateString('vi')}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteDiary('${d._id}')">🗑️ Xóa</button></td>
+    </tr>`).join('');
+
+  renderPagination('diaries-pagination', data.pagination, loadDiaries);
+  document.getElementById('diaries-loading').style.display = 'none';
+  document.getElementById('diaries-table').style.display = 'block';
+}
+
+async function deleteDiary(id) {
+  if (!confirm('Xóa bài viết này?')) return;
+  await apiDelete(`/admin/diaries/${id}`);
+  loadDiaries(currentDiaryPage);
+}
+
+// ─── PAGINATION ───
+function renderPagination(containerId, pagination, loadFn) {
+  const { page, pages } = pagination;
+  if (pages <= 1) { document.getElementById(containerId).innerHTML = ''; return; }
+  let html = '';
+  for (let i = 1; i <= pages; i++) {
+    html += `<button class="page-btn ${i===page?'active':''}" onclick="${loadFn.name}(${i})">${i}</button>`;
+  }
+  document.getElementById(containerId).innerHTML = html;
+}
+
+// ─── INIT ───
+document.getElementById('login-email').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+document.getElementById('login-password').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+
+if (token) {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadStats();
+}
+</script>
+</body>
+</html>
